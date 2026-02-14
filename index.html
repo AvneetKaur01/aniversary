@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>24 Years of Love</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@500;700&family=Poppins:wght@300;500&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Poppins,sans-serif;
+  background:#ffd6e0;
+  overflow:hidden;
+  text-align:center;
+}
+
+/* Progress */
+#progress{
+  position:fixed;
+  top:0;left:0;
+  height:5px;
+  width:0%;
+  background:#ff4d79;
+  transition:0.6s;
+  z-index:20;
+}
+
+.scene{
+  position:absolute;
+  inset:0;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+.scene.active{display:flex}
+
+h1{
+  font-family:'Great Vibes',cursive;
+  font-size:clamp(36px,6vw,56px);
+}
+p{font-size:18px;max-width:700px}
+
+button{
+  padding:14px 32px;
+  border:none;
+  border-radius:30px;
+  background:#ff4d79;
+  color:#fff;
+  font-size:16px;
+  cursor:pointer;
+  margin-top:20px;
+  transition:0.3s;
+}
+button:hover{transform:scale(1.05)}
+button:active{transform:scale(0.95)}
+
+#musicBtn{
+  position:fixed;
+  top:15px;
+  right:15px;
+  z-index:10;
+}
+
+/* Game hearts */
+.heart{
+  position:absolute;
+  font-size:36px;
+  cursor:pointer;
+  animation:float 4s linear forwards;
+}
+@keyframes float{
+  from{transform:translateY(0);opacity:1}
+  to{transform:translateY(-120vh);opacity:0}
+}
+
+/* Flipbook */
+.book{
+  width:90%;
+  max-width:750px;
+  height:60vh;
+  position:relative;
+  perspective:2000px;
+}
+.page{
+  position:absolute;
+  inset:0;
+  background:#fff;
+  border-radius:14px;
+  transform-origin:left;
+  transition:1s;
+  box-shadow:0 20px 40px rgba(0,0,0,.3);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+.page img{
+  max-width:90%;
+  max-height:90%;
+  border-radius:12px;
+}
+.page.flipped{transform:rotateY(-180deg)}
+
+.nav{margin-top:20px}
+
+/* Letter */
+#letter{
+  font-family:'Dancing Script',cursive;
+  font-size:clamp(22px,4vw,30px);
+  max-width:800px;
+  line-height:1.6;
+}
+
+/* Hint */
+.hint{
+  opacity:0.7;
+  font-size:14px;
+  margin-top:10px;
+}
+
+@media(max-width:600px){
+  .book{height:55vh}
+}
+</style>
+</head>
+
+<body>
+
+<div id="progress"></div>
+
+<audio id="bgMusic" loop>
+  <source src="song.mp3">
+</audio>
+<button id="musicBtn">🔊</button>
+
+<!-- Scene 0 -->
+<div class="scene active" id="scene0">
+  <h1>15 February 2002</h1>
+  <p>Two hearts… one lifetime journey ❤️</p>
+  <button onclick="startGame()">Start</button>
+</div>
+
+<!-- Scene 1: Game -->
+<div class="scene" id="scene1">
+  <h1>🌸 Collect 5 Blessings 🌸</h1>
+  <p id="scoreText">Blessings: 0 / 5</p>
+  <div class="hint">Tap the floating hearts 💕</div>
+</div>
+
+<!-- Scene 2 -->
+<div class="scene" id="scene2">
+  <h1 id="storyText"></h1>
+</div>
+
+<!-- Scene 3 -->
+<div class="scene" id="scene3">
+  <div class="book">
+    <div class="page"><img src="1.jpg"></div>
+    <div class="page"><img src="2.jpg"></div>
+    <div class="page"><img src="3.jpg"></div>
+    <div class="page"><img src="4.jpg"></div>
+    <div class="page"><img src="5.jpg"></div>
+    <div class="page"><img src="6.jpg"></div>
+    <div class="page"><img src="7.jpg"></div>
+    <div class="page"><img src="8.jpg"></div>
+    <div class="page"><img src="9.jpg"></div>
+  </div>
+  <div class="hint">Tap photo or use arrows ➡</div>
+  <div class="nav">
+    <button onclick="prevPage()">⬅</button>
+    <button onclick="nextPage()">➡</button>
+  </div>
+</div>
+
+<!-- Scene 4 -->
+<div class="scene" id="scene4">
+  <div id="letter"></div>
+</div>
+
+<!-- Scene 5 -->
+<div class="scene" id="scene5">
+  <h1>Happy 24th Anniversary Maa Papa 💕</h1>
+</div>
+
+<script>
+let score=0;
+let currentScene=0;
+const totalScenes=6;
+
+function updateProgress(){
+  progress.style.width=(currentScene/(totalScenes-1))*100+"%";
+}
+
+/* Music */
+musicBtn.onclick=()=>{
+  if(bgMusic.paused){bgMusic.play();musicBtn.textContent="🔊";}
+  else{bgMusic.pause();musicBtn.textContent="🔈";}
+};
+
+function showScene(n){
+  document.querySelector(".scene.active").classList.remove("active");
+  document.getElementById("scene"+n).classList.add("active");
+  currentScene=n;
+  updateProgress();
+}
+
+/* Game */
+function startGame(){
+  showScene(1);
+  spawnHearts();
+}
+
+function spawnHearts(){
+  const area=document.getElementById("scene1");
+  const interval=setInterval(()=>{
+    if(score>=5){
+      clearInterval(interval);
+      showStory();
+      return;
+    }
+    const h=document.createElement("div");
+    h.className="heart";
+    h.innerHTML="❤️";
+    h.style.left=Math.random()*80+"%";
+    h.style.top="80%";
+
+    h.onclick=()=>{
+      score++;
+      scoreText.innerText=`Blessings: ${score} / 5`;
+      h.remove();
+    };
+
+    area.appendChild(h);
+    setTimeout(()=>h.remove(),3500);
+  },1300);
+}
+
+/* Story */
+const lines=["From strangers…","To best friends…","To soulmates…","To forever ❤️"];
+function showStory(){
+  showScene(2);
+  let i=0;
+  function next(){
+    if(i<lines.length){
+      storyText.innerText=lines[i++];
+      setTimeout(next,2200);
+    }else setTimeout(()=>showScene(3),1500);
+  }
+  next();
+}
+
+/* Flipbook */
+let pages=document.querySelectorAll(".page");
+let index=0;
+pages.forEach((p,i)=>{
+  p.style.zIndex=pages.length-i;
+  p.onclick=nextPage;
+});
+
+function nextPage(){
+  if(index<pages.length){
+    pages[index].classList.add("flipped");
+    index++;
+    if(index===pages.length) setTimeout(showLetter,1500);
+  }
+}
+function prevPage(){
+  if(index>0){
+    index--;
+    pages[index].classList.remove("flipped");
+  }
+}
+
+/* Letter */
+const message=`Happy 24th Anniversary Maa Papa 💕
+Dear Mom & Dad,
+Aap dono ki love story bilkul Netflix series jaisi hai —
+thodi nok-jhok, thoda drama,
+lekin end mein hamesha happy ending 💕😄
+Mom, aapke patience ke bina
+Dad ka “main sab theek kar lunga” attitude shayad survive hi na kare 😜
+Aur Dad, aapke support ke bina
+Mom ki duniya adhoori lage ❤️
+Aap dono ne mujhe sikhaaya
+ki perfect hona zaroori nahi,
+saath rehna zaroori hota hai.
+Pyaar matlab sirf “I love you” nahi,
+balki har din ek-dusre ko samajhna,
+maaf karna aur bina bole saath dena ❤️
+Thank you for all the sacrifices,
+late-night worries, silent prayers
+aur woh unconditional love
+jo sirf parents hi de sakte hain 🫶
+May aap dono ka pyaar
+aise hi strong rahe,
+aur Mom–Dad ki cute arguments
+hamesha meri favourite entertainment bani rahein 😂💖
+Lots of love, hugs & blessings,
+Aapki sabse pyaari creation 😌❤️
+
+
+— With all my love,
+Your always-grateful child 💖`;
+
+function showLetter(){
+  showScene(4);
+  let i=0;
+  letter.innerHTML="";
+  (function type(){
+    if(i<message.length){
+      letter.innerHTML+=message[i++];
+      setTimeout(type,40);
+    }else setTimeout(()=>showScene(5),4000);
+  })();
+}
+</script>
+
+</body>
+</html>
